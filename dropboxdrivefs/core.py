@@ -100,6 +100,24 @@ class DropboxDriveFileSystem(AbstractFileSystem):
         except ApiError as error:
             logging.warning(error)
 
+    def makedirs(self, path, exist_ok=False):
+        """ Create a folder and any missing parent folders
+        Parameters:
+        ----------
+        path: str
+            folder to create
+        exist_ok: bool
+            if False, raise FileExistsError when the folder already exists
+        """
+        path = path.rstrip("/")
+        # the root folder ("") always exists and cannot be queried
+        if not path or self.exists(path):
+            if exist_ok and (not path or self.isdir(path)):
+                return
+            raise FileExistsError(path)
+        # Dropbox creates missing parents itself
+        self.dbx.files_create_folder_v2(path)
+
     def _rm(self, path):
         try:
             output = self.dbx.files_delete_v2(path)
